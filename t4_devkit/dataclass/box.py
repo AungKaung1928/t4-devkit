@@ -158,7 +158,7 @@ class Box3D(BaseBox):
             eq = True
             eq &= self.unix_time == other.unix_time
             eq &= self.semantic_label == other.semantic_label
-            eq &= self.position == other.position
+            eq &= bool(np.array_equal(self.position, other.position))
             eq &= self.rotation == other.rotation
             return eq
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import math
 
 import numpy as np
@@ -35,6 +36,25 @@ def test_box3d(dummy_box3d) -> None:
             ],
         ),
     )
+
+
+def test_box3d_eq(dummy_box3d) -> None:
+    same = copy.deepcopy(dummy_box3d)
+    assert (dummy_box3d == same) is True
+    assert dummy_box3d in [same]
+
+    # only one coordinate differs
+    moved = copy.deepcopy(dummy_box3d)
+    moved.translate(x=(0.0, 2.0, 0.0))
+    assert (dummy_box3d == moved) is False
+    assert dummy_box3d not in [moved]
+    assert [moved, same].index(dummy_box3d) == 1
+
+    rotated = copy.deepcopy(dummy_box3d)
+    rotated.rotation = Quaternion([0.7071067811865475, 0.0, 0.0, -0.7071067811865475])
+    assert (dummy_box3d == rotated) is False
+
+    assert (dummy_box3d == None) is False  # noqa: E711
 
 
 def test_box3d_translate(dummy_box3d) -> None:
