@@ -117,6 +117,28 @@ def test_homogenous_matrix_dot():
     assert cam2map.dst == "map"
 
 
+def test_homogeneous_matrix_translate_and_rotate_matrix_keep_matrix_in_sync():
+    # +90 [deg] around z
+    ego2map = HomogeneousMatrix(
+        (10, 0, 0), (0.7071067811865476, 0, 0, 0.7071067811865476), src="base_link", dst="map"
+    )
+    lidar2ego = HomogeneousMatrix((1, 0, 2), (1, 0, 0, 0), src="lidar", dst="base_link")
+
+    translated = ego2map.translate(lidar2ego)
+    assert np.allclose(translated.position, (11, 0, 2))
+    assert np.allclose(translated.matrix[:3, 3], translated.position)
+    assert np.allclose(translated.transform((0, 0, 0)), (11, 0, 2))
+
+    rotated = ego2map.rotate(lidar2ego)
+    assert np.allclose(rotated.rotation_matrix, ego2map.rotation_matrix)
+    assert np.allclose(rotated.matrix[:3, :3], rotated.rotation_matrix)
+    assert np.allclose(rotated.transform((1, 0, 0)), (1, 1, 2))
+
+    # the argument is not modified
+    assert np.allclose(lidar2ego.position, (1, 0, 2))
+    assert np.allclose(lidar2ego.matrix[:3, 3], (1, 0, 2))
+
+
 def test_homogenous_matrix_inv():
     matrix = np.array(
         [

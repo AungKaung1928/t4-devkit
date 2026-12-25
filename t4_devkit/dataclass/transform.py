@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from copy import deepcopy
 from typing import TYPE_CHECKING, Any, overload
 
 import numpy as np
@@ -245,9 +244,10 @@ class HomogeneousMatrix:
         if {"position"} == set(inputs.keys()):
             return self.position + inputs["position"]
         elif {"matrix"} == set(inputs.keys()):
-            matrix: HomogeneousMatrix = deepcopy(inputs["matrix"])
-            matrix.position = self.position + matrix.position
-            return matrix
+            matrix: HomogeneousMatrix = inputs["matrix"]
+            return HomogeneousMatrix(
+                self.position + matrix.position, matrix.rotation, src=matrix.src, dst=matrix.dst
+            )
         else:
             raise ValueError(f"Unexpected arguments: {list(inputs.keys())}")
 
@@ -294,11 +294,9 @@ class HomogeneousMatrix:
         elif {"rotation"} == set(inputs.keys()):
             return np.matmul(self.rotation_matrix, inputs["rotation"].rotation_matrix)
         elif {"matrix"} == set(inputs.keys()):
-            matrix: HomogeneousMatrix = deepcopy(inputs["matrix"])
-            matrix.rotation = Quaternion(
-                matrix=np.matmul(self.rotation_matrix, matrix.rotation_matrix)
-            )
-            return matrix
+            matrix: HomogeneousMatrix = inputs["matrix"]
+            rotation = Quaternion(matrix=np.matmul(self.rotation_matrix, matrix.rotation_matrix))
+            return HomogeneousMatrix(matrix.position, rotation, src=matrix.src, dst=matrix.dst)
         else:
             raise ValueError(f"Unexpected arguments: {list(inputs.keys())}")
 
