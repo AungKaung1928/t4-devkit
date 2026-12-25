@@ -20,7 +20,14 @@ class BaseVector(np.ndarray):
             input_array = args
 
         # convert input to numpy array
-        obj = np.array(input_array).view(cls)
+        obj = np.array(input_array)
+
+        # integer input (e.g. `[1, 2, 3]` from a JSON file) is stored as float,
+        # so that the vector can be updated in place with float values
+        if np.issubdtype(obj.dtype, np.integer):
+            obj = obj.astype(np.float64)
+
+        obj = obj.view(cls)
 
         # validate the shape of the array
         if obj.shape != cls._expected_shape:

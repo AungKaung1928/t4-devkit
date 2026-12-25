@@ -43,6 +43,14 @@ def test_box3d_translate(dummy_box3d) -> None:
     assert np.allclose(dummy_box3d.position, (2.0, 3.0, 4.0))
 
 
+def test_box3d_translate_integer_position(dummy_box3d) -> None:
+    # coordinates written as integers, e.g. `"translation": [10, 5, 1]` in a JSON file
+    dummy_box3d.position = (10, 5, 1)
+    dummy_box3d.translate(x=(-0.5, 0.25, 0.0))
+
+    assert np.allclose(dummy_box3d.position, (9.5, 5.25, 1.0))
+
+
 def test_box3d_rotate(dummy_box3d) -> None:
     # +90 [deg]
     dummy_box3d.rotate(q=Quaternion([0.7071067811865475, 0.0, 0.0, -0.7071067811865475]))

@@ -420,6 +420,30 @@ class TestVector6:
         assert np.array_equal(rotation, [0.1, 0.2, 0.3])
 
 
+class TestVectorDtype:
+    """Test the dtype of vectors created from integers."""
+
+    @pytest.mark.parametrize(
+        ("vector_type", "values"),
+        [
+            (Vector2, [1, 2]),
+            (Vector3, [1, 2, 3]),
+            (Vector6, [1, 2, 3, 4, 5, 6]),
+        ],
+    )
+    def test_integer_input_is_stored_as_float(self, vector_type, values):
+        """Test integer input can be updated in place with float values."""
+        for v in (vector_type(values), vector_type(*values), vector_type(np.array(values))):
+            assert v.dtype == np.float64
+            v += 0.5
+            assert np.allclose(v, np.array(values) + 0.5)
+
+    def test_float32_input_is_kept(self):
+        """Test float input keeps its dtype."""
+        v = Vector3(np.array([1.0, 2.0, 3.0], dtype=np.float32))
+        assert v.dtype == np.float32
+
+
 class TestVectorInteroperability:
     """Test interoperability between different vector types."""
 
