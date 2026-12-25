@@ -210,11 +210,11 @@ class HomogeneousMatrix:
         """Return a inverse matrix of myself.
 
         Returns:
-            Inverse matrix.
+            Inverse matrix, which transforms from `self.dst` to `self.src`.
         """
         ret_mat = np.linalg.inv(self.matrix)
         position, rotation = _extract_position_and_rotation_from_matrix(ret_mat)
-        return HomogeneousMatrix(position, rotation, src=self.src, dst=self.dst)
+        return HomogeneousMatrix(position, rotation, src=self.dst, dst=self.src)
 
     @overload
     def translate(self, position: Vector3Like) -> Vector3:

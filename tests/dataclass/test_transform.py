@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 from pyquaternion import Quaternion
 
-from t4_devkit.dataclass.transform import HomogeneousMatrix
+from t4_devkit.dataclass.transform import HomogeneousMatrix, TransformBuffer
 
 
 def test_tf_buffer(dummy_tf_buffer) -> None:
@@ -150,3 +150,46 @@ def test_homogenous_matrix_inv():
             ]
         ),
     )
+
+
+def test_homogenous_matrix_inv_swaps_frames():
+    ego2map = HomogeneousMatrix(
+        (10, 0, 0), (0.7071067811865476, 0, 0, 0.7071067811865476), src="base_link", dst="map"
+    )
+    map2ego = ego2map.inv()
+    assert map2ego.src == "map"
+    assert map2ego.dst == "base_link"
+
+    # a transform followed by its inverse is the identity of the source frame
+    identity = map2ego.dot(ego2map)
+    assert np.allclose(identity.matrix, np.eye(4))
+    assert identity.src == "base_link"
+    assert identity.dst == "base_link"
+
+
+def test_tf_buffer_inverse_lookup_chain():
+    tf_buffer = TransformBuffer()
+    tf_buffer.set_transform(
+        HomogeneousMatrix(
+            (10, 0, 0), (0.7071067811865476, 0, 0, 0.7071067811865476), src="base_link", dst="map"
+        )
+    )
+    tf_buffer.set_transform(
+        HomogeneousMatrix((1, 0, 2), (1, 0, 0, 0), src="lidar", dst="base_link")
+    )
+
+    map2ego = tf_buffer.lookup_transform("map", "base_link")
+    ego2lidar = tf_buffer.lookup_transform("base_link", "lidar")
+    assert (map2ego.src, map2ego.dst) == ("map", "base_link")
+    assert (ego2lidar.src, ego2lidar.dst) == ("base_link", "lidar")
+
+    # map -> base_link -> lidar, built from the two inverses stored by the buffer
+    map2lidar = ego2lidar.dot(map2ego)
+    assert (map2lidar.src, map2lidar.dst) == ("map", "lidar")
+
+    # a point 5 m in front of the lidar goes to the map and comes back
+    point_in_map = tf_buffer.lookup_transform("base_link", "map").transform(
+        tf_buffer.do_transform("lidar", "base_link", position=(5, 0, 0))
+    )
+    assert np.allclose(point_in_map, (10, 6, 2))
+    assert np.allclose(map2lidar.transform(point_in_map), (5, 0, 0))
